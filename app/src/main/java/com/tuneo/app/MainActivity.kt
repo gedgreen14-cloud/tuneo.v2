@@ -267,10 +267,6 @@ fun TuneoApp(
                                                 screen = Screen.NOW_PLAYING
                                             }
                                         )
-                                        TuneoTab.VIDEOS -> VideoScreen(
-                                            videos = videos,
-                                            onVideoClick = { /* lecteur vidéo à venir */ }
-                                        )
                                         TuneoTab.PLAYLISTS -> PlaylistScreen(
                                             allSongs = songs,
                                             currentSong = playerController.currentSong,
@@ -328,6 +324,13 @@ fun TuneoApp(
                                         isCurrentlyPlaying = playerController.isPlaying,
                                         onBack = { selectedDestination = TuneoDestination.ACCUEIL },
                                         onEditProfile = { screen = Screen.EDIT_PROFILE },
+                                        onShareProfile = { p ->
+                                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(android.content.Intent.EXTRA_TEXT, "Découvre le profil de @${p.username} sur Tuneo : ${p.link_url ?: ""}")
+                                            }
+                                            context.startActivity(android.content.Intent.createChooser(shareIntent, "Partager le profil"))
+                                        },
                                         onEditFavoriteArtists = { screen = Screen.EDIT_FAVORITE_ARTISTS },
                                         onSignOut = {
                                             scope.launch {

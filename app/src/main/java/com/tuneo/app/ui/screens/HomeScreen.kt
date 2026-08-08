@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Equalizer
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.tuneo.app.data.Song
 import com.tuneo.app.ui.components.AlbumArtThumbnail
 import com.tuneo.app.ui.components.EqualizerBars
+import com.tuneo.app.ui.components.SongGridItem
 import com.tuneo.app.ui.theme.TuneoAccentBlue
 import com.tuneo.app.ui.theme.TuneoBackgroundDark
 import com.tuneo.app.ui.theme.TuneoBackgroundLight
@@ -77,22 +80,28 @@ fun SongListScreen(
     val isDark = isSystemInDarkTheme()
     val background = if (isDark) TuneoBackgroundDark else TuneoBackgroundLight
 
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
         modifier = Modifier
             .fillMaxSize()
-            .background(background)
+            .background(background),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         items(songs.size) { index ->
             val song = songs[index]
             val isCurrent = currentSong != null && song.id == currentSong.id
-            SongRow(
+            SongGridItem(
                 song = song,
                 isCurrent = isCurrent,
                 isPlaying = isCurrent && isPlaying,
                 onClick = { onSongClick(index) }
             )
         }
-        item { Spacer(modifier = Modifier.height(80.dp)) } // place pour le mini-player
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Spacer(modifier = Modifier.height(80.dp)) // place pour le mini-player
+        }
     }
 }
 

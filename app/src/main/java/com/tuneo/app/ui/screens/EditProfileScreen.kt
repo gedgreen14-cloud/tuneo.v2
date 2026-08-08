@@ -167,7 +167,7 @@ fun EditProfileScreen(
 
         EditField(label = "Pseudo", value = username, onValueChange = { username = it }, primaryColor = primaryColor, secondaryColor = secondaryColor)
         Spacer(modifier = Modifier.height(18.dp))
-        EditField(label = "Bio", value = bio, onValueChange = { bio = it }, primaryColor = primaryColor, secondaryColor = secondaryColor, maxLines = 4)
+        BioEditField(value = bio, onValueChange = { bio = it }, primaryColor = primaryColor, secondaryColor = secondaryColor)
         Spacer(modifier = Modifier.height(18.dp))
         EditField(label = "Lien", value = link, onValueChange = { link = it }, primaryColor = primaryColor, secondaryColor = secondaryColor)
 
@@ -194,6 +194,40 @@ private fun EditField(
             value = value,
             onValueChange = onValueChange,
             maxLines = maxLines,
+            shape = RoundedCornerShape(10.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = primaryColor,
+                unfocusedTextColor = primaryColor,
+                focusedBorderColor = FeedAccentPurple,
+                unfocusedBorderColor = secondaryColor.copy(alpha = 0.4f)
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/**
+ * Champ Bio limité à 150 caractères (standard Instagram), avec compteur affiché
+ * pour que la limite soit visible pendant la saisie plutôt que découverte trop tard.
+ */
+@Composable
+private fun BioEditField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    primaryColor: Color,
+    secondaryColor: Color
+) {
+    val maxLength = 150
+    Column {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Bio", color = secondaryColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text("${value.length}/$maxLength", color = secondaryColor, fontSize = 12.sp)
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = { new -> if (new.length <= maxLength) onValueChange(new) },
+            maxLines = 4,
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = primaryColor,

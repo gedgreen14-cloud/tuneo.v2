@@ -50,7 +50,7 @@ fun TabsRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        TuneoTab.values().forEach { tab ->
+        TuneoTab.entries.forEach { tab ->
             val isSelected = tab == selected
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

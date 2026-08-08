@@ -130,7 +130,7 @@ fun DiscoverScreen(
                 contentPadding = PaddingValues(2.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(discoverPosts, key = { it.id }) { post ->
+                androidx.compose.foundation.lazy.grid.items(discoverPosts, key = { it.id }) { post ->
                     Box(
                         modifier = Modifier
                             .padding(2.dp)

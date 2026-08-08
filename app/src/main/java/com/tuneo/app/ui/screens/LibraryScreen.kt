@@ -17,7 +17,6 @@ import com.tuneo.app.data.PlaylistRepository
 import com.tuneo.app.data.Song
 import com.tuneo.app.player.PlayerController
 import com.tuneo.app.ui.components.CompactNowPlayingBar
-import com.tuneo.app.ui.components.LibraryHeader
 import com.tuneo.app.ui.components.TabsRow
 import com.tuneo.app.ui.components.TuneoTab
 import com.tuneo.app.ui.theme.TuneoBackgroundDark

@@ -114,3 +114,20 @@ data class LikeWithTimestamp(
     val user_id: String,
     val created_at: String
 )
+
+@Serializable
+data class Notification(
+    val id: String,
+    val recipient_id: String,
+    val actor_id: String,
+    val type: String, // "like" | "comment" | "follow" | "share"
+    val post_id: String? = null,
+    val is_read: Boolean = false,
+    val created_at: String
+)
+
+/** Notification enrichie avec le profil de l'auteur de l'action, pour l'affichage. */
+data class NotificationWithActor(
+    val notification: Notification,
+    val actor: Profile
+)

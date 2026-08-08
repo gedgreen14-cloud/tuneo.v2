@@ -251,7 +251,18 @@ fun TuneoApp(
                                 onMessagesClick = { /* écran Messages à venir */ }
                             )
 
-                            TuneoDestination.DECOUVERTE -> PlaceholderScreen("Découverte")
+                            TuneoDestination.DECOUVERTE -> {
+                                val profile = myProfile
+                                if (isAuthenticated && profile != null) {
+                                    DiscoverScreen(
+                                        viewerUserId = profile.id,
+                                        onProfileClick = { /* navigation vers profil d'un autre user à venir */ },
+                                        onPostClick = { /* ouverture détaillée d'un post à venir */ }
+                                    )
+                                } else {
+                                    PlaceholderScreen("Découverte")
+                                }
+                            }
 
                             TuneoDestination.BIBLIOTHEQUE -> LibraryScreen(
                                 playerController = playerController,
@@ -308,7 +319,17 @@ fun TuneoApp(
                                 }
                             )
 
-                            TuneoDestination.NOTIFICATIONS -> PlaceholderScreen("Notifications")
+                            TuneoDestination.NOTIFICATIONS -> {
+                                val profile = myProfile
+                                if (isAuthenticated && profile != null) {
+                                    NotificationsScreen(
+                                        userId = profile.id,
+                                        onNotificationClick = { /* navigation vers le post/profil concerné à venir */ }
+                                    )
+                                } else {
+                                    PlaceholderScreen("Notifications")
+                                }
+                            }
 
                             TuneoDestination.PROFIL -> {
                                 val profile = myProfile

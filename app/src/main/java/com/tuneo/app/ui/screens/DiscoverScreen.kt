@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -130,7 +131,7 @@ fun DiscoverScreen(
                 contentPadding = PaddingValues(2.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                androidx.compose.foundation.lazy.grid.items(discoverPosts, key = { it.id }) { post ->
+                gridItems(discoverPosts, key = { it.id }) { post ->
                     Box(
                         modifier = Modifier
                             .padding(2.dp)

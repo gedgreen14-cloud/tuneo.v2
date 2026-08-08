@@ -70,6 +70,36 @@ fun TuneoHeader() {
     }
 }
 
+/**
+ * En-tête minimaliste de l'écran Bibliothèque fusionné : titre "Bibliothèque"
+ * + icône de recherche seule, fidèle à la maquette de référence.
+ */
+@Composable
+fun LibraryHeader() {
+    val isDark = isSystemInDarkTheme()
+    val background = if (isDark) TuneoBackgroundDark else TuneoBackgroundLight
+    val textColor = if (isDark) TuneoTextPrimaryDark else TuneoTextPrimaryLight
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(background)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Bibliothèque",
+            color = textColor,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+        IconButton(onClick = { }) {
+            Icon(Icons.Outlined.Search, contentDescription = "Rechercher", tint = textColor)
+        }
+    }
+}
+
 @Composable
 fun SongListScreen(
     songs: List<Song>,

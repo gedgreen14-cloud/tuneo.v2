@@ -10,11 +10,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
@@ -114,7 +120,7 @@ class MainActivity : ComponentActivity() {
  * déclenché soit par le bouton "Partager" du lecteur (si pas connecté),
  * soit directement par le "+" de story.
  */
-private enum class Screen { MAIN, NOW_PLAYING, LOGIN, SIGN_UP, SHARE_CAPTION, EDIT_PROFILE, EDIT_FAVORITE_ARTISTS }
+private enum class Screen { MAIN, LOGIN, SIGN_UP, SHARE_CAPTION, EDIT_PROFILE, EDIT_FAVORITE_ARTISTS }
 
 @Composable
 fun TuneoApp(
@@ -134,20 +140,26 @@ fun TuneoApp(
     var selectedTab by remember { mutableStateOf(TuneoTab.SONGS) }
     var screen by remember { mutableStateOf(Screen.MAIN) }
 
+    var selectedDestination by remember { mutableStateOf(TuneoDestination.BIBLIOTHEQUE) }
+
     // Tap sur la notification musicale ou le lecteur externe (Bluetooth, Android Auto...)
-    // -> ouvre directement Now Playing sur la chanson en cours, sans passer par l'accueil.
+    // -> ouvre la Bibliothèque, qui affiche déjà le lecteur en haut (écran fusionné).
     LaunchedEffect(openNowPlayingRequests) {
         if (openNowPlayingRequests > 0) {
-            screen = Screen.NOW_PLAYING
+            screen = Screen.MAIN
+            selectedDestination = TuneoDestination.BIBLIOTHEQUE
         }
     }
-    var selectedDestination by remember { mutableStateOf(TuneoDestination.BIBLIOTHEQUE) }
 
     // Session utilisateur (compte Tuneo, distinct des permissions Android)
     var isAuthenticated by remember { mutableStateOf(false) }
     var myProfile by remember { mutableStateOf<Profile?>(null) }
     // Quand vrai, après connexion/inscription réussie on enchaîne directement sur l'écran de partage
     var pendingShareAfterAuth by remember { mutableStateOf(false) }
+    // Menu "Partager mon écoute" (Publier sur le profil / Envoyer à un ami),
+    // ouvert depuis le bloc de lecture compact de la Bibliothèque.
+    var pendingShareSong by remember { mutableStateOf<Song?>(null) }
+    var shareMenuVisible by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -205,25 +217,14 @@ fun TuneoApp(
     }
 
     BackHandler(enabled = screen != Screen.MAIN) {
-        screen = if (screen == Screen.SIGN_UP || screen == Screen.LOGIN || screen == Screen.SHARE_CAPTION) {
-            Screen.NOW_PLAYING
-        } else {
-            Screen.MAIN
-        }
+        screen = Screen.MAIN
     }
 
     val isDark = isSystemInDarkTheme()
     val libraryBackground = if (isDark) TuneoBackgroundDark else TuneoBackgroundLight
 
-    // La status bar suit le fond de l'écran actuellement affiché.
-    // Sur Now Playing, ce fond est dynamique (couleur dominante de la pochette en cours).
-    val nowPlayingBackground = playerController.currentSong?.let { rememberDominantColor(it.albumArtUri) }
     when (screen) {
         Screen.MAIN -> TuneoStatusBar(backgroundColor = libraryBackground, useDarkIcons = !isDark)
-        Screen.NOW_PLAYING -> TuneoStatusBar(
-            backgroundColor = nowPlayingBackground ?: libraryBackground,
-            useDarkIcons = nowPlayingBackground?.let { contentColorFor(it) == androidx.compose.ui.graphics.Color(0xFF1A1A1A) } ?: !isDark
-        )
         Screen.LOGIN, Screen.SIGN_UP, Screen.SHARE_CAPTION, Screen.EDIT_PROFILE, Screen.EDIT_FAVORITE_ARTISTS ->
             TuneoStatusBar(backgroundColor = libraryBackground, useDarkIcons = !isDark)
     }
@@ -252,11 +253,16 @@ fun TuneoApp(
 
                             TuneoDestination.DECOUVERTE -> PlaceholderScreen("Découverte")
 
-                            TuneoDestination.BIBLIOTHEQUE -> Column(modifier = Modifier.fillMaxSize()) {
-                                TuneoHeader()
-                                TabsRow(selected = selectedTab, onSelect = { selectedTab = it })
-
-                                Box(modifier = Modifier.fillMaxSize()) {
+                            TuneoDestination.BIBLIOTHEQUE -> LibraryScreen(
+                                playerController = playerController,
+                                songs = songs,
+                                selectedTab = selectedTab,
+                                onTabSelected = { selectedTab = it },
+                                onShareClick = { song ->
+                                    pendingShareSong = song
+                                    shareMenuVisible = true
+                                },
+                                songListContent = {
                                     when (selectedTab) {
                                         TuneoTab.SONGS -> SongListScreen(
                                             songs = songs,
@@ -264,7 +270,6 @@ fun TuneoApp(
                                             isPlaying = playerController.isPlaying,
                                             onSongClick = { index ->
                                                 playerController.playQueue(songs, index)
-                                                screen = Screen.NOW_PLAYING
                                             }
                                         )
                                         TuneoTab.PLAYLISTS -> PlaylistScreen(
@@ -273,7 +278,6 @@ fun TuneoApp(
                                             isPlaying = playerController.isPlaying,
                                             onSongClick = { queueSongs, index ->
                                                 playerController.playQueue(queueSongs, index)
-                                                screen = Screen.NOW_PLAYING
                                             }
                                         )
                                         TuneoTab.FOLDERS -> FolderScreen(
@@ -282,7 +286,6 @@ fun TuneoApp(
                                             isPlaying = playerController.isPlaying,
                                             onSongClick = { queueSongs, index ->
                                                 playerController.playQueue(queueSongs, index)
-                                                screen = Screen.NOW_PLAYING
                                             }
                                         )
                                         TuneoTab.ARTISTS -> ArtistScreen(
@@ -291,7 +294,6 @@ fun TuneoApp(
                                             isPlaying = playerController.isPlaying,
                                             onSongClick = { queueSongs, index ->
                                                 playerController.playQueue(queueSongs, index)
-                                                screen = Screen.NOW_PLAYING
                                             }
                                         )
                                         TuneoTab.ALBUMS -> AlbumScreen(
@@ -300,12 +302,11 @@ fun TuneoApp(
                                             isPlaying = playerController.isPlaying,
                                             onSongClick = { queueSongs, index ->
                                                 playerController.playQueue(queueSongs, index)
-                                                screen = Screen.NOW_PLAYING
                                             }
                                         )
                                     }
                                 }
-                            }
+                            )
 
                             TuneoDestination.NOTIFICATIONS -> PlaceholderScreen("Notifications")
 
@@ -345,22 +346,25 @@ fun TuneoApp(
                             }
                         }
 
-                        // Mini-player persistant, flotte au-dessus du contenu, juste au-dessus de la nav bar
-                        playerController.currentSong?.let { song ->
-                            val miniBackground = rememberDominantColor(song.albumArtUri)
-                            val miniContent = contentColorFor(miniBackground)
-                            MiniPlayer(
-                                song = song,
-                                isPlaying = playerController.isPlaying,
-                                isShuffleEnabled = playerController.isShuffleEnabled,
-                                repeatMode = playerController.repeatMode,
-                                onTogglePlay = { playerController.togglePlayPause() },
-                                onCyclePlaybackMode = { playerController.cyclePlaybackMode() },
-                                onClick = { screen = Screen.NOW_PLAYING },
-                                backgroundColor = miniBackground,
-                                contentColor = miniContent,
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                            )
+                        // Mini-player persistant, flotte au-dessus du contenu, juste au-dessus de la nav bar.
+                        // Masqué sur la Bibliothèque : le lecteur y est déjà affiché en grand, en haut.
+                        if (selectedDestination != TuneoDestination.BIBLIOTHEQUE) {
+                            playerController.currentSong?.let { song ->
+                                val miniBackground = rememberDominantColor(song.albumArtUri)
+                                val miniContent = contentColorFor(miniBackground)
+                                MiniPlayer(
+                                    song = song,
+                                    isPlaying = playerController.isPlaying,
+                                    isShuffleEnabled = playerController.isShuffleEnabled,
+                                    repeatMode = playerController.repeatMode,
+                                    onTogglePlay = { playerController.togglePlayPause() },
+                                    onCyclePlaybackMode = { playerController.cyclePlaybackMode() },
+                                    onClick = { selectedDestination = TuneoDestination.BIBLIOTHEQUE },
+                                    backgroundColor = miniBackground,
+                                    contentColor = miniContent,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
                         }
                     }
 
@@ -372,33 +376,9 @@ fun TuneoApp(
                 }
             }
 
-            Screen.NOW_PLAYING -> {
-                playerController.currentSong?.let { song ->
-                    NowPlayingScreen(
-                        song = song,
-                        isPlaying = playerController.isPlaying,
-                        positionMs = playerController.positionMs,
-                        onTogglePlay = { playerController.togglePlayPause() },
-                        onNext = { playerController.next() },
-                        onPrevious = { playerController.previous() },
-                        onSeek = { playerController.seekTo(it) },
-                        onShareClick = {
-                            // Logique demandée : pas de compte -> écran de création de compte ;
-                            // déjà connecté -> écran de légende directement.
-                            screen = if (isAuthenticated) {
-                                Screen.SHARE_CAPTION
-                            } else {
-                                pendingShareAfterAuth = true
-                                Screen.SIGN_UP
-                            }
-                        }
-                    )
-                }
-            }
-
             Screen.SIGN_UP -> {
                 SignUpScreen(
-                    onBack = { screen = if (pendingShareAfterAuth) Screen.NOW_PLAYING else Screen.MAIN },
+                    onBack = { screen = Screen.MAIN },
                     onSignedUp = { profile ->
                         isAuthenticated = true
                         myProfile = profile
@@ -411,7 +391,7 @@ fun TuneoApp(
 
             Screen.LOGIN -> {
                 LoginScreen(
-                    onBack = { screen = if (pendingShareAfterAuth) Screen.NOW_PLAYING else Screen.MAIN },
+                    onBack = { screen = Screen.MAIN },
                     onSignedIn = { profile ->
                         isAuthenticated = true
                         myProfile = profile
@@ -452,23 +432,65 @@ fun TuneoApp(
             }
 
             Screen.SHARE_CAPTION -> {
-                val song = playerController.currentSong
+                val song = pendingShareSong ?: playerController.currentSong
                 val profile = myProfile
                 if (song != null && profile != null) {
                     ShareCaptionScreen(
                         song = song,
                         userId = profile.id,
-                        onCancel = { screen = Screen.NOW_PLAYING },
+                        onCancel = { screen = Screen.MAIN },
                         onPublished = {
                             selectedDestination = TuneoDestination.ACCUEIL
                             screen = Screen.MAIN
+                            pendingShareSong = null
                         }
                     )
                 } else {
-                    // Pas de morceau en cours ou pas de profil : retour au lecteur par sécurité
-                    screen = Screen.NOW_PLAYING
+                    // Pas de morceau à partager ou pas de profil : retour à la bibliothèque par sécurité
+                    screen = Screen.MAIN
                 }
             }
+        }
+    }
+
+    // Menu "Partager mon écoute" : Publier sur le profil / Envoyer à un ami (non
+    // fonctionnel pour l'instant, sera branché avec la messagerie).
+    if (shareMenuVisible && pendingShareSong != null) {
+        ShareOptionsMenu(
+            onDismiss = { shareMenuVisible = false },
+            onPublishToProfile = {
+                shareMenuVisible = false
+                screen = if (isAuthenticated) {
+                    Screen.SHARE_CAPTION
+                } else {
+                    pendingShareAfterAuth = true
+                    Screen.SIGN_UP
+                }
+            },
+            onSendToFriend = { /* non fonctionnel pour l'instant : messagerie à venir */ }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareOptionsMenu(
+    onDismiss: () -> Unit,
+    onPublishToProfile: () -> Unit,
+    onSendToFriend: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            ListItem(
+                headlineContent = { Text("Publier sur ton profil Tuneo") },
+                leadingContent = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                modifier = Modifier.clickable { onPublishToProfile() }
+            )
+            ListItem(
+                headlineContent = { Text("Envoyer à un ami") },
+                leadingContent = { Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null) },
+                modifier = Modifier.clickable { onSendToFriend() }
+            )
         }
     }
 }

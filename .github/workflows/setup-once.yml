@@ -1,0 +1,44 @@
+name: Setup natif Android (à lancer une seule fois)
+
+# Ne se déclenche jamais automatiquement : à lancer manuellement une seule
+# fois depuis l'onglet Actions de GitHub, juste après avoir importé ce zip
+# dans le repo. Génère le dossier android/, colle le module natif Kotlin
+# du scanner par-dessus, puis rend le tout en artifact téléchargeable à
+# committer dans le repo. Après ça, build.yml prend le relais à chaque
+# fois que tu veux un APK.
+on:
+  workflow_dispatch:
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Installer les dépendances npm
+        run: npm install
+
+      - name: Générer android/ via le template officiel React Native
+        run: npx @react-native-community/cli init TuneoAppTemp --skip-install --directory /tmp/rn-template
+
+      - name: Copier android/ généré dans le repo
+        run: cp -R /tmp/rn-template/android ./android
+
+      - name: Appliquer le module natif Kotlin du scanner MediaStore
+        run: |
+          mkdir -p android/app/src/main/java/com/tuneo/app/media
+          cp native-android-module/android/src/main/java/com/tuneo/app/media/*.kt android/app/src/main/java/com/tuneo/app/media/
+
+      - name: Enregistrer TuneoMediaPackage dans MainApplication.kt
+        run: python3 scripts/patch_main_application.py
+
+      - name: Publier android/ en artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-android-project
+          path: android
+          retention-days: 14
